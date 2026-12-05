@@ -6,16 +6,12 @@ use App\Enums\SubscriptionInvoiceStatus;
 use App\Enums\TenantStatus;
 use App\Models\SubscriptionInvoice;
 use App\Models\Tenant;
-use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Trial, monthly invoices, manual payment verification and suspension.
+ * Trial, monthly invoices and suspension. Payments are handled by SubscriptionPaymentService.
  *
  * Billing dates are whole days in the store's timezone, counted from the anchor
  * (the day the subscription started): the 31st falls back to the last day of a
@@ -47,16 +43,7 @@ class SubscriptionService
 
         $end = $tenant->accessEndsAt();
 
-        if ($end === null || now()->lte($end)) {
-            return true;
-        }
-
-        // Paid on time but not yet checked: wait a little for the Super Admin.
-        return now()->lte($end->addDays(config('billing.verification_grace_days')))
-            && $tenant->subscriptionInvoices()
-                ->where('status', SubscriptionInvoiceStatus::Pending)
-                ->where('submitted_at', '<=', $end)
-                ->exists();
+        return $end === null || now()->lte($end);
     }
 
     /**
@@ -141,54 +128,34 @@ class SubscriptionService
         return $this->issueInvoice($tenant);
     }
 
-    public function submitProof(SubscriptionInvoice $invoice, UploadedFile $proof): void
+    /**
+     * Settle an invoice and add one month. Paying before the current period ends
+     * continues from that end (no days are lost). Paying after it starts a new
+     * subscription on the payment day, which becomes the billing date.
+     *
+     * Returns false when the invoice was already paid.
+     */
+    public function markPaid(SubscriptionInvoice $invoice, CarbonImmutable $paidAt): bool
     {
-        DB::transaction(function () use ($invoice, $proof) {
+        return DB::transaction(function () use ($invoice, $paidAt) {
+            $tenant = $this->lock($invoice->tenant_id);
             $locked = SubscriptionInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
 
-            if ($locked->status !== SubscriptionInvoiceStatus::Unpaid) {
-                throw ValidationException::withMessages(['proof' => 'Tagihan ini sedang diperiksa atau sudah lunas.']);
+            if ($locked->status === SubscriptionInvoiceStatus::Paid) {
+                return false;
             }
-
-            $old = $locked->proof_key;
-            $key = $proof->storeAs("tenants/{$locked->tenant_id}/subscription-proofs", Str::uuid().'.'.$proof->extension(), 'local')
-                ?: throw new \RuntimeException('Gagal menyimpan bukti pembayaran.');
-
-            $locked->update([
-                'status' => SubscriptionInvoiceStatus::Pending,
-                'proof_key' => $key,
-                'submitted_at' => now(),
-                'rejection_note' => null,
-            ]);
-
-            $old && Storage::disk('local')->delete($old);
-
-            $this->audit->record('subscription.proof_submitted', $locked, ['number' => $locked->number]);
-        });
-    }
-
-    /**
-     * Accept a payment and add one month. A store that stayed open continues from
-     * the end of its current period (so paying early loses no days). A store that
-     * was locked starts a new subscription today, which becomes its billing date.
-     */
-    public function approve(SubscriptionInvoice $invoice, User $admin): void
-    {
-        DB::transaction(function () use ($invoice, $admin) {
-            $tenant = $this->lock($invoice->tenant_id);
-            $locked = $this->lockPending($invoice);
 
             $end = $tenant->subscription_ends_at ?? $tenant->trial_ends_at;
 
-            if ($end !== null && ($end->isFuture() || $this->covers($tenant))) {
+            if ($end !== null && $paidAt->lte($end)) {
                 $renewing = $tenant->subscription_ends_at !== null;
                 $anchor = $renewing ? $tenant->subscription_anchor_at : $end;
                 $cycles = $renewing ? $tenant->subscription_cycles : 0;
                 $start = $end;
             } else {
-                $anchor = $this->endOfDay(now()->setTimezone($tenant->timezone));
+                $anchor = $this->endOfDay($paidAt->setTimezone($tenant->timezone));
                 $cycles = 0;
-                $start = now();
+                $start = $paidAt;
             }
 
             $periodEnd = $anchor->setTimezone($tenant->timezone)->addMonthsNoOverflow($cycles + 1)->utc();
@@ -197,8 +164,7 @@ class SubscriptionService
                 'status' => SubscriptionInvoiceStatus::Paid,
                 'period_start' => $start,
                 'period_end' => $periodEnd,
-                'verified_by' => $admin->id,
-                'verified_at' => now(),
+                'paid_at' => $paidAt,
             ]);
 
             $tenant->fill([
@@ -214,43 +180,15 @@ class SubscriptionService
 
             $tenant->save();
 
-            $this->audit->record('subscription.payment_approved', $locked, ['number' => $locked->number, 'period_end' => $periodEnd->toIso8601String()], $admin);
+            $this->audit->record('subscription.paid', $locked, ['number' => $locked->number, 'period_end' => $periodEnd->toIso8601String()], actorLabel: 'midtrans');
+
+            return true;
         });
-    }
-
-    public function reject(SubscriptionInvoice $invoice, User $admin, string $note): void
-    {
-        DB::transaction(function () use ($invoice, $admin, $note) {
-            $locked = $this->lockPending($invoice);
-
-            $locked->update([
-                'status' => SubscriptionInvoiceStatus::Unpaid,
-                'rejection_note' => $note,
-                'verified_by' => $admin->id,
-                'verified_at' => now(),
-            ]);
-
-            $this->audit->record('subscription.payment_rejected', $locked, ['number' => $locked->number, 'note' => $note], $admin);
-        });
-
-        // A rejected proof ends any waiting period immediately.
-        $this->enforce(Tenant::query()->findOrFail($invoice->tenant_id));
     }
 
     private function lock(int $tenantId): Tenant
     {
         return Tenant::query()->lockForUpdate()->findOrFail($tenantId);
-    }
-
-    private function lockPending(SubscriptionInvoice $invoice): SubscriptionInvoice
-    {
-        $locked = SubscriptionInvoice::query()->lockForUpdate()->findOrFail($invoice->id);
-
-        if ($locked->status !== SubscriptionInvoiceStatus::Pending) {
-            throw ValidationException::withMessages(['invoice' => 'Tagihan ini tidak sedang menunggu verifikasi.']);
-        }
-
-        return $locked;
     }
 
     private function endOfDay(CarbonImmutable $local): CarbonImmutable

@@ -9,3 +9,4 @@ require __DIR__.'/booking.php';
 require __DIR__.'/merchant.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/settings.php';
+require __DIR__.'/midtrans.php';

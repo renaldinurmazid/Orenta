@@ -12,10 +12,8 @@ use App\Services\Whatsapp\FonnteClient;
 use App\Services\Whatsapp\WhatsappService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -28,7 +26,6 @@ class SubscriptionReminderTest extends TestCase
         parent::setUp();
 
         Queue::fake();
-        Storage::fake('local');
         // 10:00 in Jakarta; the 14-day trial ends on 31 January.
         $this->travelTo($this->at('2030-01-17 03:00:00'));
     }
@@ -59,19 +56,11 @@ class SubscriptionReminderTest extends TestCase
         $this->assertTrue($tenant->fresh()->isSuspendedForBilling());
     }
 
-    public function test_nothing_is_sent_while_a_proof_waits_for_verification(): void
-    {
-        [, $owner] = $this->trialStore();
-        $this->payFor($owner);
-
-        $this->syncAt('2030-01-30 03:00:00', 0);
-    }
-
     public function test_the_monthly_invoice_is_announced_when_it_is_issued(): void
     {
         [, $owner] = $this->trialStore();
-        $invoice = $this->payFor($owner);
-        app(SubscriptionService::class)->approve($invoice, User::factory()->create(['is_super_admin' => true]));
+        $this->actingAs($owner)->post(route('billing.invoices.store'));
+        app(SubscriptionService::class)->markPaid(SubscriptionInvoice::query()->sole(), now());
 
         // Paid until 28 February.
         $this->syncAt('2030-02-20 03:00:00', 0);
@@ -125,15 +114,6 @@ class SubscriptionReminderTest extends TestCase
         $tenant = $this->makeTenant('toko-uji', ['timezone' => 'Asia/Jakarta', ...app(SubscriptionService::class)->trialAttributes()]);
 
         return [$tenant, $this->makeMember($tenant)];
-    }
-
-    private function payFor(User $owner): SubscriptionInvoice
-    {
-        $this->actingAs($owner)->post(route('billing.invoices.store'));
-        $invoice = SubscriptionInvoice::query()->latest('id')->firstOrFail();
-        $this->post(route('billing.invoices.proof.store', $invoice), ['proof' => UploadedFile::fake()->image('bukti.jpg')])->assertSessionHasNoErrors();
-
-        return $invoice->fresh();
     }
 
     private function syncAt(string $utc, int $expectedMessages): void

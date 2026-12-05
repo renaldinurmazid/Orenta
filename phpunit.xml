@@ -30,6 +30,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <!-- Never let a test send a real WhatsApp message with the token from .env. -->
         <env name="FONNTE_TOKEN" value="" force="true"/>
+        <!-- Nor reach Midtrans: tests set a fake key and mock the calls. -->
+        <env name="MIDTRANS_SERVER_KEY" value="" force="true"/>
+        <env name="MIDTRANS_IS_PRODUCTION" value="false" force="true"/>
+        <env name="MIDTRANS_ENABLED_PAYMENTS" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -35,7 +35,7 @@ export type MerchantShared = {
     subscription: {
         status: 'trial' | 'active' | 'suspended' | 'inactive';
         days_left: number | null;
-        invoice_status: 'unpaid' | 'pending' | null;
+        invoice_status: 'unpaid' | null;
     } | null;
 };
 

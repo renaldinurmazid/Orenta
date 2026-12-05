@@ -1,15 +1,12 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { QrCode } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { formatTime, rupiah } from '@/lib/format';
 import { dashboard } from '@/routes';
 import { index } from '@/routes/billing';
-import { proof as proofRoute, store } from '@/routes/billing/invoices';
-import { store as storeProof } from '@/routes/billing/invoices/proof';
+import { pay, refresh, store } from '@/routes/billing/invoices';
 import type { TimeValue } from '@/types/domain';
 import type { SubscriptionInvoice } from '@/types/subscription';
 
@@ -25,10 +22,9 @@ type Props = {
     price: number;
     invoice: SubscriptionInvoice | null;
     history: SubscriptionInvoice[];
-    qris_url: string | null;
 };
 
-export default function Billing({ subscription, price, invoice, history, qris_url }: Props) {
+export default function Billing({ subscription, price, invoice, history }: Props) {
     const [title, description] = summary(subscription);
 
     return (
@@ -51,7 +47,7 @@ export default function Billing({ subscription, price, invoice, history, qris_ur
                     )}
                 </section>
 
-                {invoice && <OpenInvoice key={invoice.id} invoice={invoice} qrisUrl={qris_url} />}
+                {invoice && <OpenInvoice key={invoice.id} invoice={invoice} />}
 
                 <section className="panel overflow-hidden">
                     <h2 className="border-b px-5 py-4 font-semibold">Riwayat pembayaran</h2>
@@ -70,11 +66,6 @@ export default function Billing({ subscription, price, invoice, history, qris_ur
                                     <div className="flex items-center gap-3">
                                         <span className="font-medium">{rupiah(i.amount)}</span>
                                         <StatusBadge status="approved" label={i.status_label} />
-                                        {i.has_proof && (
-                                            <a href={proofRoute.url(i.id)} target="_blank" rel="noreferrer" className="text-primary underline">
-                                                Bukti
-                                            </a>
-                                        )}
                                     </div>
                                 </li>
                             ))}
@@ -105,8 +96,11 @@ function summary(s: Props['subscription']): [string, string] {
     return ['Akun aktif', 'Toko Anda tidak memiliki batas masa aktif.'];
 }
 
-function OpenInvoice({ invoice, qrisUrl }: { invoice: SubscriptionInvoice; qrisUrl: string | null }) {
-    const form = useForm({ proof: null as File | null });
+function OpenInvoice({ invoice }: { invoice: SubscriptionInvoice }) {
+    const { errors } = usePage<{ errors: { payment?: string } }>().props;
+    const [busy, setBusy] = useState(false);
+    const payment = invoice.payment;
+    const send = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
 
     return (
         <section className="panel overflow-hidden">
@@ -115,76 +109,36 @@ function OpenInvoice({ invoice, qrisUrl }: { invoice: SubscriptionInvoice; qrisU
                     <h2 className="font-semibold">Tagihan {invoice.number}</h2>
                     <p className="text-sm text-muted-foreground">Jatuh tempo {formatTime(invoice.due_at, 'date')}</p>
                 </div>
-                <StatusBadge status={invoice.status === 'pending' ? 'pending' : 'awaiting_payment'} label={invoice.status_label} />
+                <StatusBadge status="awaiting_payment" label={invoice.status_label} />
             </div>
 
-            <div className="grid gap-6 p-5 md:grid-cols-[18rem_1fr]">
-                <div className="flex flex-col items-center gap-2">
-                    {qrisUrl ? (
-                        <>
-                            <img src={qrisUrl} alt="QRIS pembayaran langganan Orenta" className="w-full max-w-72 rounded-xl border bg-white p-2" />
-                            <a href={qrisUrl} download className="text-sm text-primary underline">
-                                Unduh QRIS
-                            </a>
-                        </>
-                    ) : (
-                        <div className="flex aspect-square w-full max-w-72 flex-col items-center justify-center gap-2 rounded-xl border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-                            <QrCode className="size-8" />
-                            QRIS belum tersedia. Hubungi tim Orenta.
-                        </div>
-                    )}
+            <div className="grid gap-4 p-5">
+                <div>
+                    <p className="text-sm text-muted-foreground">Total yang dibayar</p>
+                    <p className="text-3xl font-semibold">{rupiah(invoice.amount)}</p>
                 </div>
 
-                <div className="grid content-start gap-4">
-                    <div>
-                        <p className="text-sm text-muted-foreground">Total yang dibayar</p>
-                        <p className="text-3xl font-semibold">{rupiah(invoice.amount)}</p>
-                    </div>
+                <p className="text-sm text-muted-foreground">
+                    Pembayaran diproses oleh Midtrans. Masa aktif diperpanjang otomatis begitu pembayaran berhasil.
+                </p>
 
-                    {invoice.rejection_note && (
-                        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
-                            Bukti sebelumnya ditolak: {invoice.rejection_note}
-                        </p>
-                    )}
+                {payment && (
+                    <p className="text-sm">
+                        Percobaan terakhir: <span className="font-medium">{payment.status_label}</span>
+                        {payment.status === 'pending' && ` (berlaku sampai ${formatTime(payment.expires_at)})`}
+                    </p>
+                )}
 
-                    {invoice.status === 'pending' ? (
-                        <p className="text-sm text-muted-foreground">
-                            Bukti terkirim pada {formatTime(invoice.submitted_at)} dan sedang diverifikasi secara manual.{' '}
-                            <a href={proofRoute.url(invoice.id)} target="_blank" rel="noreferrer" className="text-primary underline">
-                                Lihat bukti
-                            </a>
-                        </p>
-                    ) : (
-                        <form
-                            className="grid gap-3"
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                form.post(storeProof.url(invoice.id), { preserveScroll: true });
-                            }}
-                        >
-                            <ol className="list-decimal pl-5 text-sm text-muted-foreground">
-                                <li>Pindai QRIS dengan aplikasi bank atau e-wallet.</li>
-                                <li>Bayar sesuai total tagihan.</li>
-                                <li>Unggah bukti pembayaran di bawah ini.</li>
-                            </ol>
-                            <div className="grid gap-2">
-                                <Label htmlFor="proof">Bukti pembayaran (JPG, PNG, atau PDF, maks 5 MB)</Label>
-                                <Input
-                                    id="proof"
-                                    type="file"
-                                    required
-                                    accept="image/jpeg,image/png,application/pdf"
-                                    className="max-w-sm"
-                                    onChange={(e) => form.setData('proof', e.target.files?.[0] ?? null)}
-                                />
-                                <InputError message={form.errors.proof} />
-                            </div>
-                            <div>
-                                <Button type="submit" disabled={form.processing || !qrisUrl}>
-                                    Kirim bukti pembayaran
-                                </Button>
-                            </div>
-                        </form>
+                <InputError message={errors.payment} />
+
+                <div className="flex flex-wrap gap-2">
+                    <Button disabled={busy} onClick={() => send(pay.url(invoice.id))}>
+                        {payment?.status === 'pending' ? 'Lanjutkan pembayaran' : 'Bayar sekarang'}
+                    </Button>
+                    {payment && (
+                        <Button variant="outline" disabled={busy} onClick={() => send(refresh.url(invoice.id))}>
+                            Cek status pembayaran
+                        </Button>
                     )}
                 </div>
             </div>

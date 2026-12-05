@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Called by Midtrans' servers; the signature in the body authenticates it.
+        $middleware->preventRequestForgery(except: ['midtrans/notification']);
+
         $middleware->alias([
             'merchant' => EnsureMerchantTenant::class,
             'merchant.manage' => EnsureCanManage::class,

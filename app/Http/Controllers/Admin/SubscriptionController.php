@@ -2,82 +2,60 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\MidtransException;
 use App\Http\Controllers\Controller;
-use App\Models\PlatformSetting;
 use App\Models\SubscriptionInvoice;
-use App\Services\SubscriptionService;
+use App\Models\SubscriptionPayment;
+use App\Services\Midtrans\MidtransService;
+use App\Services\SubscriptionPaymentService;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Super Admin: the platform QRIS and manual verification of subscription payments.
+ * Super Admin: a view over subscription invoices. Payments are confirmed by
+ * Midtrans, never by hand.
  */
 class SubscriptionController extends Controller
 {
-    public function __construct(private readonly SubscriptionService $subscriptions) {}
-
-    public function index(): Response
+    public function index(MidtransService $midtrans): Response
     {
         return Inertia::render('admin/subscriptions', [
-            // Payments waiting for a decision come first.
-            'invoices' => SubscriptionInvoice::query()->with('tenant')
-                ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'unpaid' THEN 1 ELSE 2 END")
+            'invoices' => SubscriptionInvoice::query()->with(['tenant', 'latestPayment'])
+                ->orderByRaw("CASE status WHEN 'unpaid' THEN 0 ELSE 1 END")
                 ->latest('id')->paginate(20)
                 ->through(fn (SubscriptionInvoice $i) => [
                     ...Present::subscriptionInvoice($i->tenant, $i),
                     'store' => $i->tenant->only(['id', 'name', 'store_code']),
                 ]),
-            'qris_url' => PlatformSetting::qrisUrl(),
+            // Money that arrived twice or went back: these need a person.
+            'attention' => SubscriptionPayment::query()->with('invoice.tenant')
+                ->whereIn('status', ['duplicate', 'refunded'])->latest('id')->limit(20)->get()
+                ->map(fn (SubscriptionPayment $p) => [
+                    'order_id' => $p->order_id,
+                    'amount' => $p->amount,
+                    'status_label' => $p->status->label(),
+                    'store' => $p->invoice->tenant->name,
+                ])->all(),
+            'midtrans' => ['configured' => $midtrans->isConfigured(), 'production' => (bool) config('midtrans.is_production')],
         ]);
     }
 
-    public function updateQris(Request $request): RedirectResponse
+    public function refresh(SubscriptionInvoice $invoice, SubscriptionPaymentService $payments): RedirectResponse
     {
-        // Raster only: this file is served from our own origin, so no SVG.
-        $request->validate(
-            ['qris' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']],
-            ['qris.required' => 'Pilih gambar QRIS.', 'qris.image' => 'File harus berupa gambar.', 'qris.max' => 'Ukuran gambar maksimal 4 MB.'],
-        );
+        try {
+            // Every order of the invoice: the paid one is not necessarily the newest.
+            $invoice->payments()->get()->each(fn (SubscriptionPayment $p) => $payments->sync($p));
+        } catch (MidtransException $e) {
+            report($e);
+            $this->flash('error', 'Midtrans tidak bisa dihubungi.');
 
-        $file = $request->file('qris');
-        $old = PlatformSetting::read(PlatformSetting::QRIS_PATH);
-        $path = $file->storeAs('platform/qris', Str::uuid().'.'.$file->extension(), 'public')
-            ?: throw new \RuntimeException('Gambar QRIS gagal disimpan.');
+            return back();
+        }
 
-        PlatformSetting::write(PlatformSetting::QRIS_PATH, $path);
-        $old && Storage::disk('public')->delete($old);
-
-        $this->flash('success', 'QRIS langganan disimpan.');
+        $this->flash('success', 'Status pembayaran diperbarui dari Midtrans.');
 
         return back();
-    }
-
-    public function approve(Request $request, SubscriptionInvoice $invoice): RedirectResponse
-    {
-        $this->subscriptions->approve($invoice, $request->user());
-        $this->flash('success', 'Pembayaran disetujui dan masa aktif toko diperpanjang.');
-
-        return back();
-    }
-
-    public function reject(Request $request, SubscriptionInvoice $invoice): RedirectResponse
-    {
-        $data = $request->validate(['note' => ['required', 'string', 'max:255']], ['note.required' => 'Tulis alasan penolakan.']);
-
-        $this->subscriptions->reject($invoice, $request->user(), $data['note']);
-        $this->flash('success', 'Pembayaran ditolak.');
-
-        return back();
-    }
-
-    public function proof(SubscriptionInvoice $invoice): StreamedResponse
-    {
-        return Present::proofResponse($invoice);
     }
 }

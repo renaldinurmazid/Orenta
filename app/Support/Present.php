@@ -8,8 +8,6 @@ use App\Models\SubscriptionInvoice;
 use App\Models\Tenant;
 use App\Models\Vehicle;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Maps models to the plain arrays sent to Inertia pages. Timestamps are sent
@@ -72,6 +70,8 @@ class Present
      */
     public static function subscriptionInvoice(Tenant $tenant, SubscriptionInvoice $invoice): array
     {
+        $payment = $invoice->latestPayment;
+
         return [
             'id' => $invoice->id,
             'number' => $invoice->number,
@@ -81,23 +81,15 @@ class Present
             'due_at' => self::time($tenant, $invoice->due_at),
             'period_start' => self::time($tenant, $invoice->period_start),
             'period_end' => self::time($tenant, $invoice->period_end),
-            'submitted_at' => self::time($tenant, $invoice->submitted_at),
-            'rejection_note' => $invoice->rejection_note,
-            'has_proof' => $invoice->proof_key !== null,
+            'paid_at' => self::time($tenant, $invoice->paid_at),
+            'payment' => $payment ? [
+                'order_id' => $payment->order_id,
+                'status' => $payment->status->value,
+                'status_label' => $payment->status->label(),
+                'type' => $payment->payment_type,
+                'expires_at' => self::time($tenant, $payment->expires_at),
+            ] : null,
         ];
-    }
-
-    /**
-     * A subscription payment proof from the private disk. The caller authorizes access.
-     */
-    public static function proofResponse(SubscriptionInvoice $invoice): StreamedResponse
-    {
-        abort_unless($invoice->proof_key && Storage::disk('local')->exists($invoice->proof_key), 404);
-
-        return Storage::disk('local')->response($invoice->proof_key, null, [
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
     }
 
     /**

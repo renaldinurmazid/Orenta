@@ -3,16 +3,18 @@
 namespace App\Http\Controllers\Merchant;
 
 use App\Enums\SubscriptionInvoiceStatus;
+use App\Exceptions\MidtransException;
 use App\Http\Controllers\Controller;
-use App\Models\PlatformSetting;
 use App\Models\SubscriptionInvoice;
+use App\Models\SubscriptionPayment;
+use App\Services\SubscriptionPaymentService;
 use App\Services\SubscriptionService;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * The store's own subscription page. It stays reachable while the store is
@@ -20,11 +22,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class SubscriptionController extends Controller
 {
-    public function __construct(private readonly SubscriptionService $subscriptions) {}
+    public function __construct(
+        private readonly SubscriptionService $subscriptions,
+        private readonly SubscriptionPaymentService $payments,
+    ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $tenant = $request->attributes->get('tenant');
+
+        // Midtrans sends the customer back with the order id. Only the id is used: the result is asked from Midtrans.
+        if (is_string($orderId = $request->query('order_id'))) {
+            $payment = SubscriptionPayment::query()->where('order_id', $orderId)->first();
+            $payment && $this->check($payment);
+
+            return redirect()->route('billing.index');
+        }
+
         $this->subscriptions->issueRenewalIfDue($tenant);
         $open = $this->subscriptions->openInvoice($tenant);
 
@@ -39,9 +53,8 @@ class SubscriptionController extends Controller
             ],
             'price' => config('billing.price'),
             'invoice' => $open ? Present::subscriptionInvoice($tenant, $open) : null,
-            'history' => $tenant->subscriptionInvoices()->where('status', SubscriptionInvoiceStatus::Paid)->latest('id')->limit(24)->get()
+            'history' => $tenant->subscriptionInvoices()->with('latestPayment')->where('status', SubscriptionInvoiceStatus::Paid)->latest('id')->limit(24)->get()
                 ->map(fn (SubscriptionInvoice $i) => Present::subscriptionInvoice($tenant, $i))->all(),
-            'qris_url' => PlatformSetting::qrisUrl(),
         ]);
     }
 
@@ -51,26 +64,39 @@ class SubscriptionController extends Controller
         abort_unless($this->subscriptions->canSubscribe($tenant), 403, 'Tagihan bulan berikutnya dibuat otomatis.');
 
         $this->subscriptions->issueInvoice($tenant);
-        $this->flash('success', 'Tagihan dibuat. Bayar lewat QRIS lalu unggah buktinya.');
+        $this->flash('success', 'Tagihan dibuat. Lanjutkan ke pembayaran.');
 
         return back();
     }
 
-    public function uploadProof(Request $request, SubscriptionInvoice $invoice): RedirectResponse
+    public function pay(Request $request, SubscriptionInvoice $invoice): HttpResponse
     {
-        $request->validate(
-            ['proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']],
-            ['proof.required' => 'Pilih berkas bukti pembayaran.', 'proof.mimes' => 'Bukti harus berupa JPG, PNG, atau PDF.', 'proof.max' => 'Ukuran bukti maksimal 5 MB.'],
-        );
+        return Inertia::location($this->payments->start($invoice, $request->user()));
+    }
 
-        $this->subscriptions->submitProof($invoice, $request->file('proof'));
-        $this->flash('success', 'Bukti pembayaran terkirim. Menunggu verifikasi.');
+    public function refresh(SubscriptionInvoice $invoice): RedirectResponse
+    {
+        $payment = $invoice->latestPayment()->first();
+        $payment && $this->check($payment);
 
         return back();
     }
 
-    public function proof(SubscriptionInvoice $invoice): StreamedResponse
+    private function check(SubscriptionPayment $payment): void
     {
-        return Present::proofResponse($invoice);
+        try {
+            $this->payments->sync($payment);
+        } catch (MidtransException $e) {
+            report($e);
+            $this->flash('error', 'Status pembayaran belum bisa dicek. Coba lagi beberapa saat.');
+
+            return;
+        }
+
+        if ($payment->invoice()->first()?->status === SubscriptionInvoiceStatus::Paid) {
+            $this->flash('success', 'Pembayaran diterima. Masa aktif toko sudah diperpanjang.');
+        } else {
+            $this->flash('info', 'Pembayaran belum diterima.');
+        }
     }
 }

@@ -10,8 +10,5 @@ Route::middleware(['auth', 'phone.verified', 'super_admin'])->prefix('admin')->n
     Route::post('tenants/{tenant}/remind', [TenantController::class, 'remind'])->middleware('throttle:10,1')->name('tenants.remind');
 
     Route::get('subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
-    Route::post('subscriptions/qris', [SubscriptionController::class, 'updateQris'])->name('subscriptions.qris');
-    Route::post('subscriptions/{invoice}/approve', [SubscriptionController::class, 'approve'])->name('subscriptions.approve');
-    Route::post('subscriptions/{invoice}/reject', [SubscriptionController::class, 'reject'])->name('subscriptions.reject');
-    Route::get('subscriptions/{invoice}/proof', [SubscriptionController::class, 'proof'])->name('subscriptions.proof');
+    Route::post('subscriptions/{invoice}/refresh', [SubscriptionController::class, 'refresh'])->middleware('throttle:20,1')->name('subscriptions.refresh');
 });

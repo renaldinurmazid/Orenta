@@ -22,7 +22,7 @@ class WhatsappTemplates
         'reminder_h1' => 'Halo {name}, pengingat: sewa {vehicle} ({code}) dimulai besok, {start}. Siapkan KTP dan SIM A asli.',
         'payment_reminder' => 'Halo {name}, pesanan {code} masih memiliki sisa tagihan {amount}. Mohon dilunasi. Detail: {link}',
         'subscription_trial_ending' => "Halo {name}, masa uji coba Orenta untuk {store} berakhir {when} ({date}).\nAgar toko tetap aktif, berlangganan {amount}/bulan di: {link}",
-        'subscription_due' => "Halo {name}, tagihan Orenta {invoice} untuk {store} sebesar {amount} jatuh tempo {when} ({date}).\nBayar lewat QRIS lalu unggah buktinya di: {link}",
+        'subscription_due' => "Halo {name}, tagihan Orenta {invoice} untuk {store} sebesar {amount} jatuh tempo {when} ({date}).\nBayar online di: {link}",
         'subscription_suspended' => "Halo {name}, toko {store} ditangguhkan karena masa aktif habis pada {date}.\nBayar {amount} untuk mengaktifkannya kembali: {link}",
     ];
 

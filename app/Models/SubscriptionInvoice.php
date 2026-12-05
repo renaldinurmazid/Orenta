@@ -6,6 +6,8 @@ use App\Enums\SubscriptionInvoiceStatus;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,11 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $due_at
  * @property Carbon|null $period_start
  * @property Carbon|null $period_end
- * @property string|null $proof_key
- * @property Carbon|null $submitted_at
- * @property int|null $verified_by
- * @property Carbon|null $verified_at
- * @property string|null $rejection_note
+ * @property Carbon|null $paid_at
  */
 #[Unguarded]
 class SubscriptionInvoice extends Model
@@ -40,8 +38,23 @@ class SubscriptionInvoice extends Model
             'due_at' => 'datetime',
             'period_start' => 'datetime',
             'period_end' => 'datetime',
-            'submitted_at' => 'datetime',
-            'verified_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return HasMany<SubscriptionPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * @return HasOne<SubscriptionPayment, $this>
+     */
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(SubscriptionPayment::class)->latestOfMany();
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\MemberRole;
-use App\Enums\SubscriptionInvoiceStatus;
 use App\Enums\TenantStatus;
 use App\Models\SubscriptionInvoice;
 use App\Models\Tenant;
@@ -14,7 +13,7 @@ use InvalidArgumentException;
 
 /**
  * WhatsApp reminders from the platform to a store's owner about its trial or
- * subscription. Nothing is sent while a payment proof is waiting to be checked.
+ * subscription.
  */
 class SubscriptionReminderService
 {
@@ -88,10 +87,6 @@ class SubscriptionReminderService
         }
 
         $invoice = $this->subscriptions->openInvoice($tenant);
-
-        if ($invoice?->status === SubscriptionInvoiceStatus::Pending) {
-            return null;
-        }
 
         $daysLeft = $tenant->daysUntil($end);
 

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\TenantStatus;
 use App\Models\Tenant;
+use App\Services\SubscriptionPaymentService;
 use App\Services\SubscriptionReminderService;
 use App\Services\SubscriptionService;
 use Illuminate\Console\Command;
@@ -25,8 +26,11 @@ class SyncSubscriptionsCommand extends Command
      */
     protected $description = 'Issue monthly subscription invoices, suspend expired stores and send billing reminders';
 
-    public function handle(SubscriptionService $subscriptions, SubscriptionReminderService $reminders): int
+    public function handle(SubscriptionService $subscriptions, SubscriptionReminderService $reminders, SubscriptionPaymentService $payments): int
     {
+        // First, so nobody is suspended or reminded over a payment whose notification got lost.
+        $payments->syncPending();
+
         $issued = $suspended = $reminded = 0;
 
         Tenant::query()

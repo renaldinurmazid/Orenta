@@ -15,9 +15,7 @@ export function SubscriptionBanner() {
     const left = days_left === 0 ? 'hari ini' : `${days_left} hari lagi`;
     let message: string | null = null;
 
-    if (invoice_status === 'pending') {
-        message = 'Bukti pembayaran langganan sedang diverifikasi.';
-    } else if (status === 'trial') {
+    if (status === 'trial') {
         message = `Masa uji coba berakhir ${left}.`;
     } else if (invoice_status === 'unpaid') {
         message = `Tagihan langganan belum dibayar. Masa aktif berakhir ${left}.`;

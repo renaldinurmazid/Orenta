@@ -58,7 +58,7 @@ class TenantController extends Controller
         $message = $reminders->sendNow($subscriptions->enforce($tenant));
 
         if ($message === null) {
-            $this->flash('error', 'Tidak ada yang bisa diingatkan: toko ini tidak punya tagihan berjalan, buktinya sedang menunggu verifikasi, atau nomornya tidak valid.');
+            $this->flash('error', 'Tidak ada yang bisa diingatkan: toko ini tidak punya tagihan berjalan atau nomornya tidak valid.');
 
             return back();
         }

@@ -92,6 +92,6 @@ Route::middleware(['auth', 'phone.verified', 'merchant'])->group(function () {
 Route::middleware(['auth', 'phone.verified', 'merchant:billing', 'merchant.manage'])->prefix('billing')->name('billing.')->group(function () {
     Route::get('/', [SubscriptionController::class, 'index'])->name('index');
     Route::post('invoices', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('invoices.store');
-    Route::post('invoices/{invoice}/proof', [SubscriptionController::class, 'uploadProof'])->middleware('throttle:10,1')->name('invoices.proof.store');
-    Route::get('invoices/{invoice}/proof', [SubscriptionController::class, 'proof'])->name('invoices.proof');
+    Route::post('invoices/{invoice}/pay', [SubscriptionController::class, 'pay'])->middleware('throttle:10,1')->name('invoices.pay');
+    Route::post('invoices/{invoice}/refresh', [SubscriptionController::class, 'refresh'])->middleware('throttle:10,1')->name('invoices.refresh');
 });
