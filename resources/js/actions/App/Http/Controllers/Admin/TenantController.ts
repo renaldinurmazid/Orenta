@@ -1,8 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index.url(options),
@@ -11,13 +11,13 @@ export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 index.definition = {
     methods: ["get","head"],
-    url: '/admin/tenants',
+    url: '/api/admin/tenants',
 } satisfies RouteDefinition<["get","head"]>
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 index.url = (options?: RouteQueryOptions) => {
     return index.definition.url + queryParams(options)
@@ -25,8 +25,8 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index.url(options),
@@ -35,8 +35,8 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index.url(options),
@@ -45,8 +45,8 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url(options),
@@ -55,8 +55,8 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url(options),
@@ -65,8 +65,8 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::index
-* @see app/Http/Controllers/Admin/TenantController.php:29
-* @route '/admin/tenants'
+* @see app/Http/Controllers/Admin/TenantController.php:34
+* @route '/api/admin/tenants'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url({
@@ -81,9 +81,114 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 index.form = indexForm
 
 /**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+export const show = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: show.url(args, options),
+    method: 'get',
+})
+
+show.definition = {
+    methods: ["get","head"],
+    url: '/api/admin/tenants/{tenant}',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+show.url = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { tenant: args }
+    }
+
+    if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+        args = { tenant: args.id }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            tenant: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        tenant: typeof args.tenant === 'object'
+        ? args.tenant.id
+        : args.tenant,
+    }
+
+    return show.definition.url
+            .replace('{tenant}', parsedArgs.tenant.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+show.get = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+show.head = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: show.url(args, options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+const showForm = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+showForm.get = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Admin\TenantController::show
+* @see app/Http/Controllers/Admin/TenantController.php:71
+* @route '/api/admin/tenants/{tenant}'
+*/
+showForm.head = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: show.url(args, {
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+show.form = showForm
+
+/**
 * @see \App\Http\Controllers\Admin\TenantController::update
-* @see app/Http/Controllers/Admin/TenantController.php:86
-* @route '/admin/tenants/{tenant}'
+* @see app/Http/Controllers/Admin/TenantController.php:153
+* @route '/api/admin/tenants/{tenant}'
 */
 export const update = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
@@ -92,13 +197,13 @@ export const update = (args: { tenant: number | { id: number } } | [tenant: numb
 
 update.definition = {
     methods: ["patch"],
-    url: '/admin/tenants/{tenant}',
+    url: '/api/admin/tenants/{tenant}',
 } satisfies RouteDefinition<["patch"]>
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::update
-* @see app/Http/Controllers/Admin/TenantController.php:86
-* @route '/admin/tenants/{tenant}'
+* @see app/Http/Controllers/Admin/TenantController.php:153
+* @route '/api/admin/tenants/{tenant}'
 */
 update.url = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
@@ -130,8 +235,8 @@ update.url = (args: { tenant: number | { id: number } } | [tenant: number | { id
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::update
-* @see app/Http/Controllers/Admin/TenantController.php:86
-* @route '/admin/tenants/{tenant}'
+* @see app/Http/Controllers/Admin/TenantController.php:153
+* @route '/api/admin/tenants/{tenant}'
 */
 update.patch = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
@@ -140,8 +245,8 @@ update.patch = (args: { tenant: number | { id: number } } | [tenant: number | { 
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::update
-* @see app/Http/Controllers/Admin/TenantController.php:86
-* @route '/admin/tenants/{tenant}'
+* @see app/Http/Controllers/Admin/TenantController.php:153
+* @route '/api/admin/tenants/{tenant}'
 */
 const updateForm = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
@@ -155,8 +260,8 @@ const updateForm = (args: { tenant: number | { id: number } } | [tenant: number 
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::update
-* @see app/Http/Controllers/Admin/TenantController.php:86
-* @route '/admin/tenants/{tenant}'
+* @see app/Http/Controllers/Admin/TenantController.php:153
+* @route '/api/admin/tenants/{tenant}'
 */
 updateForm.patch = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: update.url(args, {
@@ -172,8 +277,8 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::remind
-* @see app/Http/Controllers/Admin/TenantController.php:56
-* @route '/admin/tenants/{tenant}/remind'
+* @see app/Http/Controllers/Admin/TenantController.php:126
+* @route '/api/admin/tenants/{tenant}/remind'
 */
 export const remind = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: remind.url(args, options),
@@ -182,13 +287,13 @@ export const remind = (args: { tenant: number | { id: number } } | [tenant: numb
 
 remind.definition = {
     methods: ["post"],
-    url: '/admin/tenants/{tenant}/remind',
+    url: '/api/admin/tenants/{tenant}/remind',
 } satisfies RouteDefinition<["post"]>
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::remind
-* @see app/Http/Controllers/Admin/TenantController.php:56
-* @route '/admin/tenants/{tenant}/remind'
+* @see app/Http/Controllers/Admin/TenantController.php:126
+* @route '/api/admin/tenants/{tenant}/remind'
 */
 remind.url = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
@@ -220,8 +325,8 @@ remind.url = (args: { tenant: number | { id: number } } | [tenant: number | { id
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::remind
-* @see app/Http/Controllers/Admin/TenantController.php:56
-* @route '/admin/tenants/{tenant}/remind'
+* @see app/Http/Controllers/Admin/TenantController.php:126
+* @route '/api/admin/tenants/{tenant}/remind'
 */
 remind.post = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: remind.url(args, options),
@@ -230,8 +335,8 @@ remind.post = (args: { tenant: number | { id: number } } | [tenant: number | { i
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::remind
-* @see app/Http/Controllers/Admin/TenantController.php:56
-* @route '/admin/tenants/{tenant}/remind'
+* @see app/Http/Controllers/Admin/TenantController.php:126
+* @route '/api/admin/tenants/{tenant}/remind'
 */
 const remindForm = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: remind.url(args, options),
@@ -240,8 +345,8 @@ const remindForm = (args: { tenant: number | { id: number } } | [tenant: number 
 
 /**
 * @see \App\Http\Controllers\Admin\TenantController::remind
-* @see app/Http/Controllers/Admin/TenantController.php:56
-* @route '/admin/tenants/{tenant}/remind'
+* @see app/Http/Controllers/Admin/TenantController.php:126
+* @route '/api/admin/tenants/{tenant}/remind'
 */
 remindForm.post = (args: { tenant: number | { id: number } } | [tenant: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: remind.url(args, options),
@@ -250,6 +355,6 @@ remindForm.post = (args: { tenant: number | { id: number } } | [tenant: number |
 
 remind.form = remindForm
 
-const TenantController = { index, update, remind }
+const TenantController = { index, show, update, remind }
 
 export default TenantController

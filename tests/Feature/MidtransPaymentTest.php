@@ -15,6 +15,7 @@ use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
 use Mockery\MockInterface;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
@@ -180,8 +181,8 @@ class MidtransPaymentTest extends TestCase
             SubscriptionPayment::query()->oldest('id')->get()->pluck('status')->all(),
         );
         $this->assertSame(1, $tenant->fresh()->subscription_cycles);
-        $this->actingAs(User::factory()->create(['is_super_admin' => true]))->get(route('admin.subscriptions.index'))
-            ->assertInertia(fn ($page) => $page->has('attention', 1));
+        Sanctum::actingAs($this->makeAdmin(), guard: 'admin');
+        $this->getJson(route('api.admin.subscriptions.index'))->assertJsonCount(1, 'attention');
     }
 
     public function test_a_failure_to_open_the_page_is_reported_to_the_owner(): void

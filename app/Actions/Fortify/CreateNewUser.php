@@ -6,6 +6,7 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use App\Services\PhoneVerificationService;
+use App\Services\Telegram\TelegramNotifier;
 use App\Services\Whatsapp\WhatsappService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,10 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public function __construct(private readonly PhoneVerificationService $verification) {}
+    public function __construct(
+        private readonly PhoneVerificationService $verification,
+        private readonly TelegramNotifier $telegram,
+    ) {}
 
     /**
      * Validate and create a newly registered account, then text it a verification code.
@@ -43,6 +47,8 @@ class CreateNewUser implements CreatesNewUsers
             'phone' => $input['phone'],
             'password' => $input['password'],
         ]);
+
+        $this->telegram->newRegistration($user);
 
         try {
             $this->verification->send($user);

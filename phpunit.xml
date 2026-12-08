@@ -34,6 +34,9 @@
         <env name="MIDTRANS_SERVER_KEY" value="" force="true"/>
         <env name="MIDTRANS_IS_PRODUCTION" value="false" force="true"/>
         <env name="MIDTRANS_ENABLED_PAYMENTS" value="" force="true"/>
+        <!-- Nor post to the real Telegram chat configured in .env. -->
+        <env name="BOT_TOKEN" value="" force="true"/>
+        <env name="CHAT_ID" value="" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

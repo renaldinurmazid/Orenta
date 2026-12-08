@@ -31,10 +31,6 @@ class EnsureMerchantTenant
         $membership = $user?->currentMembership();
 
         if ($membership === null) {
-            if ($user?->is_super_admin) {
-                return redirect()->route('admin.tenants.index');
-            }
-
             // A verified account that has not created its store yet continues registration.
             return redirect()->route('onboarding.create');
         }

@@ -83,5 +83,12 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // Platform admin API: the same limit, in its own bucket.
+        RateLimiter::for('admin-login', function (Request $request) {
+            $email = Str::transliterate(Str::lower((string) $request->string('email')->trim()));
+
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
     }
 }

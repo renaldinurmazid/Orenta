@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -385,11 +386,12 @@ class MerchantFlowTest extends TestCase
         $this->put(route('addons.update', $addon), ['name' => 'Kursi bayi', 'price' => 50000, 'pricing_type' => 'per_day', 'is_active' => false]);
         $this->assertFalse($addon->fresh()->is_active);
 
-        $admin = User::factory()->create(['is_super_admin' => true]);
+        $admin = $this->makeAdmin();
         $this->makeTenant('TOKOB');
-        $this->actingAs($admin)->patch(route('admin.tenants.update', $tenant), ['status' => 'suspended', 'store_code' => 'newcode'])->assertSessionHasNoErrors();
+        Sanctum::actingAs($admin, guard: 'admin');
+        $this->patchJson(route('api.admin.tenants.update', $tenant), ['status' => 'suspended', 'store_code' => 'newcode'])->assertOk();
         $this->assertSame('newcode', $tenant->fresh()->store_code);
-        $this->patch(route('admin.tenants.update', $tenant), ['status' => 'active', 'store_code' => 'TOKOB'])->assertSessionHasErrors('store_code');
+        $this->patchJson(route('api.admin.tenants.update', $tenant), ['status' => 'active', 'store_code' => 'TOKOB'])->assertJsonValidationErrors('store_code');
 
         $this->get('/booking?store=NEWCODE')->assertNotFound();
         $this->get('/booking?store=RENTALJAYA')->assertRedirect(url('/booking').'?store=newcode');

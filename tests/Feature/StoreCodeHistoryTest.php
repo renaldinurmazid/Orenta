@@ -7,6 +7,7 @@ use App\Models\TenantStoreCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -56,9 +57,9 @@ class StoreCodeHistoryTest extends TestCase
         $this->actingAs($this->makeMember($other))->put(route('store.update'), $settings)
             ->assertSessionHasErrors('name');
 
-        $this->actingAs(User::factory()->create(['is_super_admin' => true]))
-            ->patch(route('admin.tenants.update', $other), ['status' => 'active', 'store_code' => 'toko-satu'])
-            ->assertSessionHasErrors('store_code');
+        Sanctum::actingAs($this->makeAdmin(), guard: 'admin');
+        $this->patchJson(route('api.admin.tenants.update', $other), ['status' => 'active', 'store_code' => 'toko-satu'])
+            ->assertJsonValidationErrors('store_code');
 
         $this->assertSame('toko-lain', $other->fresh()->store_code);
     }

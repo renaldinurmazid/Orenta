@@ -54,6 +54,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The platform admin app (admin-sewarapi): its origin, without a trailing slash.
+    'admin_url' => env('ADMIN_URL'),
+    'admin_token_minutes' => env('ADMIN_TOKEN_MINUTES', 480),
+    // Month boundaries and platform-level timestamps in the admin app (WIB).
+    'admin_timezone' => 'Asia/Jakarta',
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

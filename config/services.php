@@ -35,6 +35,12 @@ return [
         'timeout' => (int) env('FONNTE_TIMEOUT', 15),
     ],
 
+    // Platform alerts: new sign-ups and subscription payments. Off while either is empty.
+    'telegram' => [
+        'bot_token' => env('BOT_TOKEN'),
+        'chat_id' => env('CHAT_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

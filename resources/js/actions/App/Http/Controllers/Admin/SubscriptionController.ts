@@ -1,8 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index.url(options),
@@ -11,13 +11,13 @@ export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 index.definition = {
     methods: ["get","head"],
-    url: '/admin/subscriptions',
+    url: '/api/admin/subscriptions',
 } satisfies RouteDefinition<["get","head"]>
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 index.url = (options?: RouteQueryOptions) => {
     return index.definition.url + queryParams(options)
@@ -25,8 +25,8 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: index.url(options),
@@ -35,8 +35,8 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: index.url(options),
@@ -45,8 +45,8 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url(options),
@@ -55,8 +55,8 @@ const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => (
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url(options),
@@ -65,8 +65,8 @@ indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::index
-* @see app/Http/Controllers/Admin/SubscriptionController.php:22
-* @route '/admin/subscriptions'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:25
+* @route '/api/admin/subscriptions'
 */
 indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     action: index.url({
@@ -82,8 +82,8 @@ index.form = indexForm
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::refresh
-* @see app/Http/Controllers/Admin/SubscriptionController.php:45
-* @route '/admin/subscriptions/{invoice}/refresh'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:57
+* @route '/api/admin/subscriptions/{invoice}/refresh'
 */
 export const refresh = (args: { invoice: number | { id: number } } | [invoice: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: refresh.url(args, options),
@@ -92,13 +92,13 @@ export const refresh = (args: { invoice: number | { id: number } } | [invoice: n
 
 refresh.definition = {
     methods: ["post"],
-    url: '/admin/subscriptions/{invoice}/refresh',
+    url: '/api/admin/subscriptions/{invoice}/refresh',
 } satisfies RouteDefinition<["post"]>
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::refresh
-* @see app/Http/Controllers/Admin/SubscriptionController.php:45
-* @route '/admin/subscriptions/{invoice}/refresh'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:57
+* @route '/api/admin/subscriptions/{invoice}/refresh'
 */
 refresh.url = (args: { invoice: number | { id: number } } | [invoice: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
@@ -130,8 +130,8 @@ refresh.url = (args: { invoice: number | { id: number } } | [invoice: number | {
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::refresh
-* @see app/Http/Controllers/Admin/SubscriptionController.php:45
-* @route '/admin/subscriptions/{invoice}/refresh'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:57
+* @route '/api/admin/subscriptions/{invoice}/refresh'
 */
 refresh.post = (args: { invoice: number | { id: number } } | [invoice: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: refresh.url(args, options),
@@ -140,8 +140,8 @@ refresh.post = (args: { invoice: number | { id: number } } | [invoice: number | 
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::refresh
-* @see app/Http/Controllers/Admin/SubscriptionController.php:45
-* @route '/admin/subscriptions/{invoice}/refresh'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:57
+* @route '/api/admin/subscriptions/{invoice}/refresh'
 */
 const refreshForm = (args: { invoice: number | { id: number } } | [invoice: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: refresh.url(args, options),
@@ -150,8 +150,8 @@ const refreshForm = (args: { invoice: number | { id: number } } | [invoice: numb
 
 /**
 * @see \App\Http\Controllers\Admin\SubscriptionController::refresh
-* @see app/Http/Controllers/Admin/SubscriptionController.php:45
-* @route '/admin/subscriptions/{invoice}/refresh'
+* @see app/Http/Controllers/Admin/SubscriptionController.php:57
+* @route '/api/admin/subscriptions/{invoice}/refresh'
 */
 refreshForm.post = (args: { invoice: number | { id: number } } | [invoice: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: refresh.url(args, options),

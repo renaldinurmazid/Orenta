@@ -21,7 +21,7 @@ const roleLabels: Record<MerchantShared['role'], string> = {
 export function HeaderUser() {
     const { auth, merchant } = usePage<{
         merchant?: MerchantShared;
-        auth: { user: import('@/types').User | null; is_super_admin: boolean };
+        auth: { user: import('@/types').User | null };
     }>().props;
     const getInitials = useInitials();
 
@@ -29,11 +29,7 @@ export function HeaderUser() {
         return null;
     }
 
-    const role = merchant
-        ? roleLabels[merchant.role]
-        : auth.is_super_admin
-          ? 'Super Admin'
-          : null;
+    const role = merchant ? roleLabels[merchant.role] : null;
 
     return (
         <DropdownMenu>

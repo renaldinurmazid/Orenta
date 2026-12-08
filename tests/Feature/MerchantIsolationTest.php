@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -72,10 +73,10 @@ class MerchantIsolationTest extends TestCase
     {
         $owner = $this->makeMember($this->makeTenant());
 
-        $this->actingAs($owner)->get(route('admin.tenants.index'))->assertForbidden();
+        $this->actingAs($owner)->getJson(route('api.admin.tenants.index'))->assertUnauthorized();
 
-        $admin = User::factory()->create(['is_super_admin' => true]);
-        $this->actingAs($admin)->get(route('admin.tenants.index'))->assertOk();
+        Sanctum::actingAs($this->makeAdmin(), guard: 'admin');
+        $this->getJson(route('api.admin.tenants.index'))->assertOk();
     }
 
     public function test_kyc_documents_are_private_and_tenant_scoped(): void

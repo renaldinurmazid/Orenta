@@ -1,9 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureCanManage;
 use App\Http\Middleware\EnsureMerchantTenant;
 use App\Http\Middleware\EnsurePhoneVerified;
-use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolvePublicStore;
@@ -17,6 +17,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -27,11 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: ['midtrans/notification']);
 
         $middleware->alias([
+            'admin' => EnsureAdmin::class,
             'merchant' => EnsureMerchantTenant::class,
             'merchant.manage' => EnsureCanManage::class,
             'phone.verified' => EnsurePhoneVerified::class,
             'public.store' => ResolvePublicStore::class,
-            'super_admin' => EnsureSuperAdmin::class,
         ]);
 
         // Tenant context must exist before route-model binding so bound models are tenant-scoped.

@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Enums\BookingStatus;
 use App\Enums\MemberRole;
+use App\Models\Admin;
 use App\Models\Booking;
 use App\Models\Tenant;
 use App\Models\TenantMember;
@@ -31,6 +32,11 @@ trait CreatesTenants
         TenantMember::create(['tenant_id' => $tenant->id, 'user_id' => $user->id, 'role' => $role]);
 
         return $user;
+    }
+
+    protected function makeAdmin(string $email = 'admin@orenta.test'): Admin
+    {
+        return Admin::create(['name' => 'Admin Platform', 'email' => $email, 'password' => 'password']);
     }
 
     protected function makeVehicle(Tenant $tenant, array $attributes = []): Vehicle

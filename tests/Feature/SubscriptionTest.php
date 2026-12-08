@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\MemberRole;
 use App\Enums\SubscriptionInvoiceStatus;
 use App\Enums\TenantStatus;
+use App\Models\Admin;
 use App\Models\SubscriptionInvoice;
 use App\Models\Tenant;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -19,7 +21,7 @@ class SubscriptionTest extends TestCase
 {
     use CreatesTenants, RefreshDatabase;
 
-    private User $admin;
+    private Admin $admin;
 
     protected function setUp(): void
     {
@@ -28,7 +30,7 @@ class SubscriptionTest extends TestCase
         Queue::fake();
         // 10:00 in Jakarta on 17 January, so the 14-day trial ends on the 31st.
         $this->travelTo($this->at('2030-01-17 03:00:00'));
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = $this->makeAdmin();
     }
 
     public function test_a_new_store_starts_on_a_14_day_trial(): void
@@ -127,18 +129,19 @@ class SubscriptionTest extends TestCase
 
         $this->actingAs($stranger)->post(route('billing.invoices.pay', $invoice))->assertNotFound();
         $this->post(route('billing.invoices.refresh', $invoice))->assertNotFound();
-        $this->actingAs($owner)->post(route('admin.subscriptions.refresh', $invoice))->assertForbidden();
+        $this->postJson(route('api.admin.subscriptions.refresh', $invoice))->assertUnauthorized();
     }
 
     public function test_reopening_never_grants_free_time(): void
     {
         [$tenant] = $this->trialStore();
-        $this->actingAs($this->admin)->get(route('admin.subscriptions.index'))->assertOk();
+        Sanctum::actingAs($this->admin, guard: 'admin');
+        $this->getJson(route('api.admin.subscriptions.index'))->assertOk();
 
         $this->travelTo($this->at('2030-03-10 03:00:00'));
         $this->artisan('subscriptions:sync');
-        $this->patch(route('admin.tenants.update', $tenant), ['status' => 'inactive', 'store_code' => $tenant->store_code]);
-        $this->patch(route('admin.tenants.update', $tenant), ['status' => 'active', 'store_code' => $tenant->store_code]);
+        $this->patchJson(route('api.admin.tenants.update', $tenant), ['status' => 'inactive', 'store_code' => $tenant->store_code]);
+        $this->patchJson(route('api.admin.tenants.update', $tenant), ['status' => 'active', 'store_code' => $tenant->store_code]);
 
         $this->assertTrue($tenant->fresh()->isSuspendedForBilling());
     }

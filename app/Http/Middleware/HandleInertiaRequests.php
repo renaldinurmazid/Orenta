@@ -42,7 +42,6 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
-                'is_super_admin' => (bool) $request->user()?->is_super_admin,
             ],
             // Shared for every signed-in page (not only merchant routes) so the sidebar also shows on settings pages.
             'merchant' => fn () => $this->merchant($request),

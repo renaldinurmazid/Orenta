@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\MemberRole;
 use App\Models\Addon;
+use App\Models\Admin;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
@@ -11,18 +12,16 @@ use App\Models\Vehicle;
 use Illuminate\Database\Seeder;
 
 /**
- * Local demo data: a Super Admin and one rental (rentaljaya) with a small fleet.
+ * Local demo data: a platform admin (admin@orenta.test) and one rental (rentaljaya) with a small fleet.
  * Run with `php artisan db:seed --class=DemoSeeder`. Never run in production.
  */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        // forceFill: is_super_admin and phone_verified_at are deliberately not mass assignable.
-        User::query()->firstOrNew(['email' => 'admin@orenta.test'])
-            ->forceFill(['name' => 'Super Admin', 'password' => 'password', 'phone_verified_at' => now(), 'is_super_admin' => true])
-            ->save();
+        Admin::query()->updateOrCreate(['email' => 'admin@orenta.test'], ['name' => 'Super Admin', 'password' => 'password']);
 
+        // forceFill: phone_verified_at is deliberately not mass assignable.
         $owner = User::query()->firstOrNew(['email' => 'owner@rentaljaya.test']);
         $owner->forceFill(['name' => 'Owner Rental Jaya', 'phone' => '6281234567890', 'password' => 'password', 'phone_verified_at' => now()])->save();
 

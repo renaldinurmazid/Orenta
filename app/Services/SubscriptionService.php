@@ -6,6 +6,7 @@ use App\Enums\SubscriptionInvoiceStatus;
 use App\Enums\TenantStatus;
 use App\Models\SubscriptionInvoice;
 use App\Models\Tenant;
+use App\Services\Telegram\TelegramNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +20,10 @@ use Illuminate\Support\Str;
  */
 class SubscriptionService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TelegramNotifier $telegram,
+    ) {}
 
     /**
      * @return array{status: TenantStatus, trial_ends_at: CarbonImmutable}
@@ -181,6 +185,7 @@ class SubscriptionService
             $tenant->save();
 
             $this->audit->record('subscription.paid', $locked, ['number' => $locked->number, 'period_end' => $periodEnd->toIso8601String()], actorLabel: 'midtrans');
+            $this->telegram->subscriptionPaid($locked);
 
             return true;
         });

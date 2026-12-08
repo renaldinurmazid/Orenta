@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
@@ -79,18 +80,18 @@ class SubscriptionReminderTest extends TestCase
         $legacy = $this->makeTenant('tokolama');
         $this->makeMember($legacy);
 
-        $this->actingAs($owner)->post(route('admin.tenants.remind', $tenant))->assertForbidden();
+        $this->actingAs($owner)->postJson(route('api.admin.tenants.remind', $tenant))->assertUnauthorized();
 
-        $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $this->post(route('admin.tenants.remind', $tenant));
-        $this->post(route('admin.tenants.remind', $tenant));
-        $this->post(route('admin.tenants.remind', $legacy));
+        Sanctum::actingAs($this->makeAdmin(), guard: 'admin');
+        $this->postJson(route('api.admin.tenants.remind', $tenant));
+        $this->postJson(route('api.admin.tenants.remind', $tenant));
+        $this->postJson(route('api.admin.tenants.remind', $legacy))->assertUnprocessable();
 
         $this->assertSame([$tenant->id], WhatsappMessage::query()->pluck('tenant_id')->all());
         Queue::assertPushed(SendWhatsappMessage::class, 1);
-        $this->get(route('admin.tenants.index'))->assertInertia(fn ($page) => $page
-            ->where('tenants.data.1.can_remind', true)->where('tenants.data.1.last_reminder.status', 'Antre')
-            ->where('tenants.data.0.can_remind', false));
+        $this->getJson(route('api.admin.tenants.index'))
+            ->assertJsonPath('tenants.data.1.can_remind', true)->assertJsonPath('tenants.data.1.last_reminder.status', 'Antre')
+            ->assertJsonPath('tenants.data.0.can_remind', false);
     }
 
     public function test_reminders_leave_from_the_platform_number_not_the_stores_own(): void

@@ -42,6 +42,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Platform admin API: bearer tokens only. No provider on purpose, so static
+        // analysis keeps typing `$request->user()` as a merchant User everywhere
+        // else; the `admin` middleware requires the token owner to be an Admin.
+        'admin' => [
+            'driver' => 'sanctum',
+            'provider' => null,
+        ],
     ],
 
     /*

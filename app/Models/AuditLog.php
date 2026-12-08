@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $tenant_id
  * @property int|null $actor_user_id
+ * @property int|null $actor_admin_id
  * @property string|null $actor_label
  * @property string $action
  * @property string $entity_type
@@ -42,5 +43,13 @@ class AuditLog extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');
+    }
+
+    /**
+     * @return BelongsTo<Admin, $this>
+     */
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'actor_admin_id');
     }
 }

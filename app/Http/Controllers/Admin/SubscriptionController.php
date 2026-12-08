@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\SubscriptionInvoiceStatus;
 use App\Exceptions\MidtransException;
 use App\Http\Controllers\Controller;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
+use App\Models\Tenant;
 use App\Services\Midtrans\MidtransService;
 use App\Services\SubscriptionPaymentService;
 use App\Support\Present;
-use Illuminate\Http\RedirectResponse;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Super Admin: a view over subscription invoices. Payments are confirmed by
@@ -19,10 +22,19 @@ use Inertia\Response;
  */
 class SubscriptionController extends Controller
 {
-    public function index(MidtransService $midtrans): Response
+    public function index(Request $request, MidtransService $midtrans): JsonResponse
     {
-        return Inertia::render('admin/subscriptions', [
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::enum(SubscriptionInvoiceStatus::class)],
+        ]);
+
+        return response()->json([
             'invoices' => SubscriptionInvoice::query()->with(['tenant', 'latestPayment'])
+                ->when($filters['q'] ?? null, fn (Builder $query, string $q) => $query->where(fn (Builder $w) => $w
+                    ->whereLike('number', "%{$q}%")
+                    ->orWhereIn('tenant_id', Tenant::query()->select('id')->whereLike('name', "%{$q}%")->orWhereLike('store_code', "%{$q}%"))))
+                ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
                 ->orderByRaw("CASE status WHEN 'unpaid' THEN 0 ELSE 1 END")
                 ->latest('id')->paginate(20)
                 ->through(fn (SubscriptionInvoice $i) => [
@@ -42,20 +54,17 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    public function refresh(SubscriptionInvoice $invoice, SubscriptionPaymentService $payments): RedirectResponse
+    public function refresh(SubscriptionInvoice $invoice, SubscriptionPaymentService $payments): JsonResponse
     {
         try {
             // Every order of the invoice: the paid one is not necessarily the newest.
             $invoice->payments()->get()->each(fn (SubscriptionPayment $p) => $payments->sync($p));
         } catch (MidtransException $e) {
             report($e);
-            $this->flash('error', 'Midtrans tidak bisa dihubungi.');
 
-            return back();
+            return response()->json(['message' => 'Midtrans tidak bisa dihubungi.'], 502);
         }
 
-        $this->flash('success', 'Status pembayaran diperbarui dari Midtrans.');
-
-        return back();
+        return response()->json(['message' => 'Status pembayaran diperbarui dari Midtrans.']);
     }
 }

@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   PackagePlus,
   Settings,
-  Shield,
   Sheet,
   Wrench,
 } from "lucide-react";
@@ -24,8 +23,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { dashboard } from "@/routes";
-import { index as tenantsIndex } from "@/routes/admin/tenants";
-import { index as subscriptionsIndex } from "@/routes/admin/subscriptions";
 import { index as addonsIndex } from "@/routes/addons";
 import { index as billingIndex } from "@/routes/billing";
 import { index as bookingsIndex } from "@/routes/bookings";
@@ -96,19 +93,6 @@ const manageNavItems: NavItem[] = [
   billingNavItem,
 ];
 
-const adminNavItems: NavItem[] = [
-  {
-    title: "Tenant",
-    href: tenantsIndex(),
-    icon: Shield,
-  },
-  {
-    title: "Langganan",
-    href: subscriptionsIndex(),
-    icon: BadgeCheck,
-  },
-];
-
 // const footerNavItems: NavItem[] = [
 //     {
 //         title: 'Repository',
@@ -123,18 +107,13 @@ const adminNavItems: NavItem[] = [
 // ];
 
 export function AppSidebar() {
-  const { merchant, auth } = usePage<{
-    merchant?: MerchantShared;
-    auth: { is_super_admin: boolean };
-  }>().props;
+  const { merchant } = usePage<{ merchant?: MerchantShared }>().props;
 
   const primaryItems = merchant
     ? merchant.locked
       ? [billingNavItem]
       : mainNavItems
-    : auth.is_super_admin
-      ? adminNavItems
-      : [];
+    : [];
   const secondaryItems =
     merchant?.can_manage && !merchant.locked ? manageNavItems : [];
 

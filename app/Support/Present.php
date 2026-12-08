@@ -32,6 +32,23 @@ class Present
     }
 
     /**
+     * For records that belong to the platform rather than one store.
+     *
+     * @return array{iso: string, local: string}|null
+     */
+    public static function platformTime(?CarbonInterface $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return [
+            'iso' => $value->copy()->utc()->toIso8601String(),
+            'local' => $value->copy()->setTimezone(config('app.admin_timezone'))->format('Y-m-d\TH:i'),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function vehicle(Vehicle $vehicle, bool $withPhotos = true): array
